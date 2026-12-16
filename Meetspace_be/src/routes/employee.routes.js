@@ -1,7 +1,8 @@
 
 import express from "express";
 
-import {getDashboard,
+import {
+    getDashboard,
     getProfile,
     updateProfile,
     searchAvailableRooms,
@@ -12,14 +13,14 @@ import {getDashboard,
     cancelBooking
 } from "../controllers/employee.controller.js";
 
-// import { authenticateToken } from "../middleware/auth.middleware.js";
-// import { authorizeRole } from "../middleware/authorize.middleware.js";
+import { authenticateToken } from "../middleware/auth.middleware.js";
+import { authorizeRoles } from "../middleware/authorize.middleware.js";
 
 const router = express.Router();
 
 // All employee APIs require authentication and Employee role
-// router.use(authenticateToken);
-// router.use(authorizeRole("Employee"));
+router.use(authenticateToken);
+router.use(authorizeRoles("Employee"));
 
 // Employee dashboard
 router.get("/dashboard/:employeeId", getDashboard);
@@ -41,14 +42,9 @@ router.get("/:employeeId/bookings", getMyBookings);
 router.get("/:employeeId/bookings/:bookingId", getBookingDetails);
 
 // Reschedule booking
-router.patch(
-  "/:employeeId/bookings/:bookingId/reschedule",
-  rescheduleBooking
-);
+router.patch("/:employeeId/bookings/:bookingId/reschedule", rescheduleBooking);
 
 // Cancel booking
-router.patch(
-  "/:employeeId/bookings/:bookingId/cancel",
-  cancelBooking
-);
+router.patch("/:employeeId/bookings/:bookingId/cancel", cancelBooking);
+
 export default router;

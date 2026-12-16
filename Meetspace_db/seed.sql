@@ -124,3 +124,15 @@ ON p.code IN (
     'ROOM_AVAILABILITY_MANAGE'
 )
 WHERE r.name = 'Facilities Manager';
+
+
+INSERT INTO users (
+    employee_id,
+    email,
+    password_hash
+)
+VALUES (
+    1,
+    'ravi@gmail.com',
+    'PASTE_YOUR_GENERATED_HASH_HERE'
+);

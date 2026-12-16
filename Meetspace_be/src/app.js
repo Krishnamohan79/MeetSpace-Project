@@ -5,6 +5,8 @@ import cors from "cors";
 import employeeRoutes from "./routes/employee.routes.js";
 import bookingRoutes from "./routes/booking.routes.js"
 import roomRoutes from "./routes/room.routes.js";
+import dashboardRoutes from "./routes/dashboard.routes.js"
+import authRoutes from "./routes/auth.routes.js";
 
 const app = express();
 
@@ -24,9 +26,12 @@ app.get("/api/health", (req, res) => {
 
 
 // API routes
+app.use("/api/auth", authRoutes);
 app.use("/api/employees", employeeRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/rooms", roomRoutes);
+app.use("/api/dashboard", dashboardRoutes);
+
 
 
 

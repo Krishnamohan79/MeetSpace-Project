@@ -6,6 +6,20 @@ const isValidId = (id) => {
   return Number.isInteger(Number(id)) && Number(id) > 0;
 };
 
+// Verify employee ownership using the JWT
+const verifyEmployeeAccess = (req, res, employeeId) => {
+  if (!req.user || req.user.employeeId !== employeeId) {
+    res.status(403).json({
+      success: false,
+      message: "You cannot access another employee's information"
+    });
+
+    return false;
+  }
+
+  return true;
+};
+
 // Validate date format and time
 const isValidBookingTime = (date, startTime, endTime) => {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
@@ -49,6 +63,10 @@ export const getProfile = async (req, res, next) => {
       });
     }
 
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const profile = await EmployeeService.getProfile(employeeId);
 
     if (!profile) {
@@ -71,7 +89,6 @@ export const getProfile = async (req, res, next) => {
 export const updateProfile = async (req, res, next) => {
   try {
     const employeeId = Number(req.params.employeeId);
-    const { name, email } = req.body;
 
     if (!isValidId(employeeId)) {
       return res.status(400).json({
@@ -79,6 +96,12 @@ export const updateProfile = async (req, res, next) => {
         message: "Invalid employee ID"
       });
     }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
+    const { name, email } = req.body || {};
 
     if (
       typeof name !== "string" ||
@@ -125,6 +148,10 @@ export const getDashboard = async (req, res, next) => {
         success: false,
         message: "Invalid employee ID"
       });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
     }
 
     const dashboard = await EmployeeService.getDashboardData(employeeId);
@@ -179,12 +206,21 @@ export const searchAvailableRooms = async (req, res, next) => {
   }
 };
 
-
-
 // Create room booking
 export const createBooking = async (req, res, next) => {
   try {
     const employeeId = Number(req.params.employeeId);
+
+    if (!isValidId(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID"
+      });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
 
     const {
       roomId,
@@ -193,12 +229,11 @@ export const createBooking = async (req, res, next) => {
       startTime,
       endTime,
       participants
-    } = req.body;
+    } = req.body || {};
 
     const participantCount = Number(participants);
 
     if (
-      !isValidId(employeeId) ||
       !isValidId(roomId) ||
       typeof title !== "string" ||
       !title.trim() ||
@@ -212,7 +247,6 @@ export const createBooking = async (req, res, next) => {
       });
     }
 
-    // Pass all values as ONE object
     const booking = await EmployeeService.createBooking({
       employeeId,
       roomId: Number(roomId),
@@ -228,7 +262,6 @@ export const createBooking = async (req, res, next) => {
       message: "Booking created successfully",
       data: booking
     });
-
   } catch (error) {
     console.error("CREATE BOOKING ERROR:", error);
     next(error);
@@ -253,6 +286,10 @@ export const getMyBookings = async (req, res, next) => {
         success: false,
         message: "Invalid employee ID"
       });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
     }
 
     if (status && !allowedStatuses.includes(status)) {
@@ -290,6 +327,10 @@ export const getBookingDetails = async (req, res, next) => {
       });
     }
 
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const booking = await EmployeeService.getBookingById(
       employeeId,
       Number(bookingId)
@@ -317,12 +358,21 @@ export const rescheduleBooking = async (req, res, next) => {
     const employeeId = Number(req.params.employeeId);
     const { bookingId } = req.params;
 
-    const { date, startTime, endTime, participants } = req.body;
+    if (!isValidId(employeeId) || !isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID or booking ID"
+      });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
+    const { date, startTime, endTime, participants } = req.body || {};
     const participantCount = Number(participants);
 
     if (
-      !isValidId(employeeId) ||
-      !isValidId(bookingId) ||
       !isValidBookingTime(date, startTime, endTime) ||
       !Number.isInteger(participantCount) ||
       participantCount < 1
@@ -374,6 +424,10 @@ export const cancelBooking = async (req, res, next) => {
       });
     }
 
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const booking = await EmployeeService.cancelBooking(
       employeeId,
       Number(bookingId)
@@ -395,6 +449,3 @@ export const cancelBooking = async (req, res, next) => {
     next(error);
   }
 };
-
-
-

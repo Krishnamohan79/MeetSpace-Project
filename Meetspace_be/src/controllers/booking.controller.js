@@ -1,19 +1,30 @@
+
 import * as BookingService from "../services/booking.service.js";
 
 // Validate positive integer ID
-// only positive integers are considered valid IDs for employee and booking identifiers.
 const isValidId = (id) => {
   return Number.isInteger(Number(id)) && Number(id) > 0;
 };
 
+// Verify logged-in employee access
+const verifyEmployeeAccess = (req, res, employeeId) => {
+  if (!req.user || req.user.employeeId !== employeeId) {
+    res.status(403).json({
+      success: false,
+      message: "You cannot access another employee's bookings"
+    });
+    return false;
+  }
+
+  return true;
+};
+
 // Validate date and time
-// patterns date: YYYY-MM-DD, time: HH:mm or HH:mm:ss
 const isValidBookingTime = (date, startTime, endTime) => {
   const datePattern = /^\d{4}-\d{2}-\d{2}$/;
   const timePattern = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
-
-if (
+  if (
     typeof date !== "string" ||
     !datePattern.test(date) ||
     typeof startTime !== "string" ||
@@ -38,7 +49,6 @@ if (
     date >= new Date().toISOString().slice(0, 10)
   );
 };
-
 
 // Search available rooms
 export const searchAvailableRooms = async (req, res, next) => {
@@ -79,19 +89,29 @@ export const createBooking = async (req, res, next) => {
   try {
     const employeeId = Number(req.params.employeeId);
 
+    if (!isValidId(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID"
+      });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const {
-      roomId,
-      title,
-      date,
-      startTime,
-      endTime,
-      participants
-    } = req.body;
+  roomId,
+  title,
+  date,
+  startTime,
+  endTime,
+  participants
+} = req.body || {};
 
     const count = Number(participants);
 
     if (
-      !isValidId(employeeId) ||
       !isValidId(roomId) ||
       typeof title !== "string" ||
       !title.trim() ||
@@ -131,19 +151,23 @@ export const getMyBookings = async (req, res, next) => {
     const employeeId = Number(req.params.employeeId);
     const { status } = req.query;
 
-    const allowedStatuses = [
-      "Pending",
-      "Confirmed",
-      "Cancelled",
-      "Completed"
-    ];
-
     if (!isValidId(employeeId)) {
       return res.status(400).json({
         success: false,
         message: "Invalid employee ID"
       });
     }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
+    const allowedStatuses = [
+      "Pending",
+      "Confirmed",
+      "Cancelled",
+      "Completed"
+    ];
 
     if (status && !allowedStatuses.includes(status)) {
       return res.status(400).json({
@@ -180,6 +204,10 @@ export const getBookingDetails = async (req, res, next) => {
       });
     }
 
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const booking = await BookingService.getBookingById(
       employeeId,
       bookingId
@@ -207,12 +235,21 @@ export const rescheduleBooking = async (req, res, next) => {
     const employeeId = Number(req.params.employeeId);
     const bookingId = Number(req.params.bookingId);
 
+    if (!isValidId(employeeId) || !isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee or booking ID"
+      });
+    }
+
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const { date, startTime, endTime, participants } = req.body;
     const count = Number(participants);
 
     if (
-      !isValidId(employeeId) ||
-      !isValidId(bookingId) ||
       !isValidBookingTime(date, startTime, endTime) ||
       !Number.isInteger(count) ||
       count < 1
@@ -257,6 +294,10 @@ export const cancelBooking = async (req, res, next) => {
       });
     }
 
+    if (!verifyEmployeeAccess(req, res, employeeId)) {
+      return;
+    }
+
     const booking = await BookingService.cancelBooking(
       employeeId,
       bookingId
@@ -277,4 +318,4 @@ export const cancelBooking = async (req, res, next) => {
   } catch (error) {
     next(error);
   }
-};  
+};

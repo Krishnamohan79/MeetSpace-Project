@@ -1,26 +1,35 @@
 
 import express from "express";
 import {
-getAllRooms,
-checkAvailability,
-getRoomById,
-createRoom,
-updateRoom,
-deleteRoom
+    getAllRooms,
+    checkAvailability,
+    getRoomById,
+    createRoom,
+    updateRoom,
+    deleteRoom
 } from "../controllers/room.controller.js";
+
+import { authenticateToken } from "../middleware/auth.middleware.js";
+import { authorizePermissions } from "../middleware/authorize.middleware.js";
 
 const router = express.Router();
 
-router.get("/", getAllRooms);
+// View all rooms
+router.get("/", authenticateToken, authorizePermissions("ROOM_VIEW"), getAllRooms);
 
-router.get("/availability", checkAvailability);
+// Check room availability
+router.get("/availability", authenticateToken, authorizePermissions("ROOM_VIEW"), checkAvailability);
 
-router.get("/:roomId", getRoomById);
+// View room by ID
+router.get("/:roomId", authenticateToken, authorizePermissions("ROOM_VIEW"), getRoomById);
 
-router.post("/", createRoom);
+// Create room
+router.post("/", authenticateToken, authorizePermissions("ROOM_CREATE"), createRoom);
 
-router.put("/:roomId", updateRoom);
+// Update room
+router.put("/:roomId", authenticateToken, authorizePermissions("ROOM_UPDATE"), updateRoom);
 
-router.delete("/:roomId", deleteRoom);
+// Delete room
+router.delete("/:roomId", authenticateToken, authorizePermissions("ROOM_DELETE"), deleteRoom);
 
 export default router;

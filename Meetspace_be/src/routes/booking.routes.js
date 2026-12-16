@@ -1,30 +1,35 @@
 
 import express from "express";
-import {searchAvailableRooms,
+import {
+    searchAvailableRooms,
     createBooking,
     getMyBookings,
     getBookingDetails,
     rescheduleBooking,
-    cancelBooking} from "../controllers/booking.controller.js";
+    cancelBooking
+} from "../controllers/booking.controller.js";
+
+import { authenticateToken } from "../middleware/auth.middleware.js";
+import { authorizePermissions } from "../middleware/authorize.middleware.js";
 
 const router = express.Router();
 
-// Search rooms
-router.get("/rooms/availability", searchAvailableRooms);
+// Search available rooms
+router.get("/rooms/availability", authenticateToken, authorizePermissions("ROOM_VIEW"), searchAvailableRooms);
 
 // Create booking
-router.post("/:employeeId", createBooking);
+router.post("/:employeeId", authenticateToken, authorizePermissions("BOOKING_CREATE"), createBooking);
 
-// Employee bookings
-router.get("/:employeeId",getMyBookings);
+// View employee bookings
+router.get("/:employeeId", authenticateToken, authorizePermissions("BOOKING_VIEW_OWN"), getMyBookings);
 
-// Booking details
-router.get("/:employeeId/:bookingId", getBookingDetails);
+// View booking details
+router.get("/:employeeId/:bookingId", authenticateToken, authorizePermissions("BOOKING_VIEW_OWN"), getBookingDetails);
 
-// Reschedule
-router.put("/:employeeId/:bookingId", rescheduleBooking);
+// Reschedule booking
+router.put("/:employeeId/:bookingId", authenticateToken, authorizePermissions("BOOKING_RESCHEDULE_OWN"), rescheduleBooking);
 
-// Cancel
-router.patch("/:employeeId/:bookingId/cancel", cancelBooking);
+// Cancel booking
+router.patch("/:employeeId/:bookingId/cancel", authenticateToken, authorizePermissions("BOOKING_CANCEL_OWN"), cancelBooking);
 
 export default router;
