@@ -1,0 +1,208 @@
+<div class="booking-management-page">
+  <div class="page-header">
+    <div>
+      <h1>Booking Management</h1>
+      <p>Search, inspect, reschedule, and cancel employee bookings.</p>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <div class="field search-field">
+      <label for="booking-search">Search</label>
+      <input
+        id="booking-search"
+        type="search"
+        [(ngModel)]="searchText"
+        name="bookingSearch"
+        placeholder="Reference or meeting title"
+      />
+    </div>
+
+    <div class="field">
+      <label for="status-filter">Status</label>
+      <select id="status-filter" [(ngModel)]="statusFilter" name="statusFilter">
+        <option value="">All statuses</option>
+        <option value="Pending">Pending</option>
+        <option value="Confirmed">Confirmed</option>
+        <option value="Cancelled">Cancelled</option>
+        <option value="Completed">Completed</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="employee-filter">Employee ID</label>
+      <input
+        id="employee-filter"
+        type="number"
+        min="1"
+        [(ngModel)]="employeeId"
+        name="employeeFilter"
+      />
+    </div>
+
+    <div class="field">
+      <label for="room-filter">Room ID</label>
+      <input
+        id="room-filter"
+        type="number"
+        min="1"
+        [(ngModel)]="roomId"
+        name="roomFilter"
+      />
+    </div>
+
+    <div class="field">
+      <label for="from-date">From</label>
+      <input id="from-date" type="date" [(ngModel)]="fromDate" name="fromDate" />
+    </div>
+
+    <div class="field">
+      <label for="to-date">To</label>
+      <input id="to-date" type="date" [(ngModel)]="toDate" name="toDate" />
+    </div>
+
+    <div class="filter-actions">
+      <button type="button" class="apply-button" (click)="loadBookings()">Apply</button>
+      <button type="button" class="clear-button" (click)="clearFilters()">Clear</button>
+    </div>
+  </div>
+
+  <p *ngIf="errorMessage" class="message error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+  <p *ngIf="successMessage" class="message success-message" role="status">
+    {{ successMessage }}
+  </p>
+
+  <div *ngIf="isLoading" class="loading-state">Loading bookings...</div>
+
+  <div *ngIf="!isLoading && bookings.length === 0" class="empty-state">
+    <strong>No bookings found</strong>
+    <span>Try clearing or changing the filters.</span>
+  </div>
+
+  <div *ngIf="!isLoading && bookings.length > 0" class="booking-table">
+    <div class="table-head">
+      <span>Booking</span>
+      <span>Employee</span>
+      <span>Room</span>
+      <span>Date &amp; Time</span>
+      <span>Participants</span>
+      <span>Status</span>
+      <span>Actions</span>
+    </div>
+
+    <div class="table-row" *ngFor="let booking of bookings">
+      <div>
+        <strong>{{ booking.reference }}</strong>
+        <p>{{ booking.title }}</p>
+      </div>
+      <div>
+        <strong>{{ booking.employee_name || ('Employee #' + booking.employee_id) }}</strong>
+        <p>{{ booking.employee_email || '-' }}</p>
+      </div>
+      <div>
+        <strong>{{ booking.room_name }}</strong>
+        <p>{{ booking.room_location || '-' }}</p>
+      </div>
+      <div>
+        <strong>{{ formatDate(booking.start_time) }}</strong>
+        <p>
+          {{ formatTime(booking.start_time) }} -
+          {{ formatTime(booking.end_time) }}
+        </p>
+      </div>
+      <strong>{{ booking.participants }}</strong>
+      <select
+        [ngModel]="booking.status"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="isSaving || !canManage(booking)"
+        (change)="updateStatus(booking, $any($event.target).value)"
+        aria-label="Booking status"
+      >
+        <option *ngFor="let status of statusOptions" [value]="status">
+          {{ status }}
+        </option>
+      </select>
+      <div class="row-actions">
+        <button type="button" class="details-button" (click)="viewDetails(booking)">
+          Details
+        </button>
+        <button
+          *ngIf="canManage(booking)"
+          type="button"
+          class="reschedule-button"
+          [disabled]="isSaving"
+          (click)="startReschedule(booking)"
+        >
+          Reschedule
+        </button>
+        <button
+          *ngIf="canManage(booking)"
+          type="button"
+          class="cancel-button"
+          [disabled]="isSaving"
+          (click)="cancelBooking(booking)"
+        >
+          Cancel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <section *ngIf="details" class="details-panel">
+    <div class="panel-header">
+      <h2>Booking Details</h2>
+      <button type="button" aria-label="Close details" (click)="closeDetails()">×</button>
+    </div>
+    <div class="detail-grid">
+      <div><span>Reference</span><strong>{{ details.reference }}</strong></div>
+      <div><span>Title</span><strong>{{ details.title }}</strong></div>
+      <div><span>Employee</span><strong>{{ details.employee_name || ('Employee #' + details.employee_id) }}</strong></div>
+      <div><span>Employee Email</span><strong>{{ details.employee_email || '-' }}</strong></div>
+      <div><span>Department</span><strong>{{ details.employee_department || '-' }}</strong></div>
+      <div><span>Room</span><strong>{{ details.room_name }}</strong></div>
+      <div><span>Location</span><strong>{{ details.room_location || '-' }}</strong></div>
+      <div><span>Room Capacity</span><strong>{{ details.room_capacity || '-' }}</strong></div>
+      <div><span>Date</span><strong>{{ formatDate(details.start_time) }}</strong></div>
+      <div>
+        <span>Time</span>
+        <strong>
+          {{ formatTime(details.start_time) }} -
+          {{ formatTime(details.end_time) }}
+        </strong>
+      </div>
+      <div><span>Participants</span><strong>{{ details.participants }}</strong></div>
+      <div><span>Status</span><strong>{{ details.status }}</strong></div>
+      <div><span>Cancelled At</span><strong>{{ details.cancelled_at ? formatDate(details.cancelled_at) : '-' }}</strong></div>
+    </div>
+  </section>
+
+  <section *ngIf="rescheduling" class="reschedule-panel">
+    <h2>Reschedule {{ rescheduling.reference }}</h2>
+    <div class="reschedule-grid">
+      <div class="field">
+        <label for="reschedule-date">Date</label>
+        <input id="reschedule-date" type="date" [(ngModel)]="rescheduleDate" name="rescheduleDate" />
+      </div>
+      <div class="field">
+        <label for="reschedule-start">Start time</label>
+        <input id="reschedule-start" type="time" [(ngModel)]="rescheduleStartTime" name="rescheduleStartTime" />
+      </div>
+      <div class="field">
+        <label for="reschedule-end">End time</label>
+        <input id="reschedule-end" type="time" [(ngModel)]="rescheduleEndTime" name="rescheduleEndTime" />
+      </div>
+      <div class="field">
+        <label for="reschedule-participants">Participants</label>
+        <input id="reschedule-participants" type="number" min="1" [(ngModel)]="rescheduleParticipants" name="rescheduleParticipants" />
+      </div>
+    </div>
+    <div class="panel-actions">
+      <button type="button" class="apply-button" [disabled]="isSaving" (click)="saveReschedule()">
+        {{ isSaving ? 'Saving...' : 'Save Reschedule' }}
+      </button>
+      <button type="button" class="clear-button" [disabled]="isSaving" (click)="cancelReschedule()">Cancel</button>
+    </div>
+  </section>
+</div>

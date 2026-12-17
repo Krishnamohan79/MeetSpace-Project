@@ -1,0 +1,115 @@
+
+<div class="profile-container">
+
+  <h1>My Profile</h1>
+  <p>View your personal information.</p>
+
+  <p *ngIf="isLoading">Loading profile...</p>
+
+  <p *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </p>
+
+  <p *ngIf="successMessage" class="success-message">
+    {{ successMessage }}
+  </p>
+
+  <div class="profile-card" *ngIf="profileData">
+
+    <div class="profile-header">
+      <div class="profile-avatar">
+        {{ profileData.name?.charAt(0) }}
+      </div>
+
+      <div>
+        <h2>{{ profileData.name }}</h2>
+        <p>{{ profileData.email }}</p>
+      </div>
+    </div>
+
+    <!-- View Profile -->
+    <div *ngIf="!isEditing">
+
+      <div class="profile-details">
+
+        <div class="detail-item">
+          <label>Employee ID</label>
+          <p>{{ profileData.id }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Full Name</label>
+          <p>{{ profileData.name }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Email Address</label>
+          <p>{{ profileData.email }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Department</label>
+          <p>{{ profileData.department }}</p>
+        </div>
+
+        <div class="detail-item">
+          <label>Account Status</label>
+          <p>{{ profileData.is_active ? 'Active' : 'Inactive' }}</p>
+        </div>
+
+      </div>
+
+      <button class="edit-btn" (click)="startEditing()">
+        Edit Profile
+      </button>
+
+    </div>
+
+    <!-- Edit Profile Form -->
+    <div *ngIf="isEditing" class="edit-form">
+
+      <h3>Edit Personal Information</h3>
+
+      <div class="form-group">
+        <label>Full Name</label>
+        <input
+          type="text"
+          [(ngModel)]="editName"
+          placeholder="Enter your name"
+        />
+      </div>
+
+      <div class="form-group">
+        <label>Email Address</label>
+        <input
+          type="email"
+          [(ngModel)]="editEmail"
+          placeholder="Enter your email"
+        />
+      </div>
+
+      <div class="form-actions">
+
+        <button
+          class="save-btn"
+          (click)="saveProfile()"
+          [disabled]="isSaving"
+        >
+          {{ isSaving ? 'Saving...' : 'Save Changes' }}
+        </button>
+
+        <button
+          class="cancel-btn"
+          (click)="cancelEditing()"
+          [disabled]="isSaving"
+        >
+          Cancel
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>

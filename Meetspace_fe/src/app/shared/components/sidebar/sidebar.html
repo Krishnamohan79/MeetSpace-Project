@@ -1,0 +1,15 @@
+<aside class="sidebar" [class.open]="open">
+  <nav aria-label="Role navigation">
+    <a
+      *ngFor="let item of navigation"
+      [routerLink]="item.enabled ? item.route : null"
+      routerLinkActive="active"
+      [class.disabled]="!item.enabled"
+      [attr.aria-disabled]="item.enabled ? null : 'true'"
+      (click)="item.enabled ? close() : null"
+    >
+      {{ item.label }}
+      <span *ngIf="!item.enabled" class="pending">Pending</span>
+    </a>
+  </nav>
+</aside>

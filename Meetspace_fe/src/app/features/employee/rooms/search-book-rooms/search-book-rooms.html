@@ -1,0 +1,127 @@
+<div class="room-search-page">
+  <div class="page-header">
+    <div>
+      <h1>Search &amp; Book Rooms</h1>
+      <p>Find an available meeting room and create a booking.</p>
+    </div>
+  </div>
+
+  <div class="search-panel">
+    <div class="field">
+      <label for="meeting-date">Meeting date</label>
+      <input id="meeting-date" type="date" [(ngModel)]="date" name="date" />
+    </div>
+
+    <div class="field">
+      <label for="start-time">Start time</label>
+      <input id="start-time" type="time" [(ngModel)]="startTime" name="startTime" />
+    </div>
+
+    <div class="field">
+      <label for="end-time">End time</label>
+      <input id="end-time" type="time" [(ngModel)]="endTime" name="endTime" />
+    </div>
+
+    <div class="field">
+      <label for="participants">Participants</label>
+      <input
+        id="participants"
+        type="number"
+        min="1"
+        [(ngModel)]="participants"
+        name="participants"
+      />
+    </div>
+
+    <button
+      class="search-button"
+      type="button"
+      [disabled]="isSearching"
+      (click)="searchRooms()"
+    >
+      {{ isSearching ? 'Searching...' : 'Search Rooms' }}
+    </button>
+  </div>
+
+  <p *ngIf="errorMessage" class="message error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+  <p *ngIf="successMessage" class="message success-message" role="status">
+    {{ successMessage }}
+  </p>
+
+  <section *ngIf="hasSearched" class="results-section">
+    <div class="results-header">
+      <h2>Available Rooms</h2>
+      <span *ngIf="!isSearching">{{ rooms.length }} found</span>
+    </div>
+
+    <div *ngIf="isSearching" class="loading-state">Searching for rooms...</div>
+
+    <div
+      *ngIf="!isSearching && rooms.length === 0"
+      class="empty-state"
+    >
+      <strong>No rooms available</strong>
+      <span>Try another date, time, or participant count.</span>
+    </div>
+
+    <div *ngIf="!isSearching && rooms.length > 0" class="room-grid">
+      <article
+        class="room-card"
+        *ngFor="let room of rooms"
+      >
+        <div>
+          <h3>{{ room.name }}</h3>
+          <p>{{ room.location }}</p>
+        </div>
+        <div class="room-meta">
+          <span>Capacity</span>
+          <strong>{{ room.capacity }}</strong>
+        </div>
+        <button type="button" (click)="selectRoom(room)">Book Room</button>
+      </article>
+    </div>
+  </section>
+
+  <section *ngIf="selectedRoom" class="booking-panel">
+    <h2>Book {{ selectedRoom.name }}</h2>
+    <p>{{ selectedRoom.location }} · Capacity {{ selectedRoom.capacity }}</p>
+
+    <div class="booking-field">
+      <label for="meeting-title">Meeting title</label>
+      <input
+        id="meeting-title"
+        type="text"
+        [(ngModel)]="meetingTitle"
+        name="meetingTitle"
+        placeholder="Enter meeting title"
+      />
+    </div>
+
+    <div class="booking-summary">
+      <span>{{ date }}</span>
+      <span>{{ startTime }} - {{ endTime }}</span>
+      <span>{{ participants }} participant(s)</span>
+    </div>
+
+    <div class="booking-actions">
+      <button
+        class="confirm-button"
+        type="button"
+        [disabled]="isBooking"
+        (click)="bookRoom()"
+      >
+        {{ isBooking ? 'Booking...' : 'Confirm Booking' }}
+      </button>
+      <button
+        class="cancel-button"
+        type="button"
+        [disabled]="isBooking"
+        (click)="cancelSelection()"
+      >
+        Cancel
+      </button>
+    </div>
+  </section>
+</div>

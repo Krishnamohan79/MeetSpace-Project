@@ -1,6 +1,7 @@
 
 import pool from "../config/db.js";
 import crypto from "node:crypto";
+import bcrypt from "bcrypt";
 
 // Convert date and time into PostgreSQL TIMESTAMPTZ
 const bookingTimestamp = (dateParam, timeParam) =>
@@ -219,7 +220,10 @@ export const createBooking = async ({
         );
 
         if (overlap.rowCount > 0) {
-            throw new Error("Room is already booked for this time");
+            const error =
+                new Error("Room is already booked for this time");
+            error.statusCode = 409;
+            throw error;
         }
 
         // Step 7: Generate unique booking reference
@@ -370,9 +374,11 @@ export const rescheduleBooking = async (
         }
 
         if (!["Pending", "Confirmed"].includes(booking.status)) {
-            throw new Error(
+            const error = new Error(
                 "Only pending or confirmed bookings can be rescheduled"
             );
+            error.statusCode = 409;
+            throw error;
         }
 
         // Lock room and check its capacity
@@ -454,6 +460,7 @@ export const cancelBooking = async (employeeId, bookingId) => {
 
         SET
             status = 'Cancelled',
+            cancelled_at = CURRENT_TIMESTAMP,
             updated_at = CURRENT_TIMESTAMP
 
         WHERE id = $1
@@ -469,4 +476,241 @@ export const cancelBooking = async (employeeId, bookingId) => {
     ]);
 
     return result.rows[0];
+};
+
+
+// 10. Administrator: list employees
+export const getAllEmployees = async ({ search, status } = {}) => {
+    const normalizedSearch =
+        typeof search === "string" && search.trim()
+            ? search.trim()
+            : null;
+
+    const query = `
+        SELECT
+            e.id,
+            e.name,
+            e.email,
+            e.department,
+            e.is_active,
+            e.created_at,
+            e.updated_at,
+            u.id AS user_id,
+            u.is_active AS account_is_active
+        FROM employees e
+        LEFT JOIN users u
+            ON u.employee_id = e.id
+        WHERE
+            ($1::varchar IS NULL
+                OR LOWER(e.name) LIKE LOWER('%' || $1 || '%')
+                OR LOWER(e.email) LIKE LOWER('%' || $1 || '%'))
+          AND (
+            $2::varchar IS NULL
+            OR ($2 = 'active' AND e.is_active = TRUE)
+            OR ($2 = 'inactive' AND e.is_active = FALSE)
+          )
+        ORDER BY e.name, e.id
+    `;
+
+    const result = await pool.query(query, [
+        normalizedSearch,
+        status || null
+    ]);
+
+    return result.rows;
+};
+
+
+// 11. Administrator: get employee details
+export const getEmployeeDetails = async (employeeId) => {
+    const result = await pool.query(
+        `SELECT
+            e.id,
+            e.name,
+            e.email,
+            e.department,
+            e.is_active,
+            e.created_at,
+            e.updated_at,
+            u.id AS user_id,
+            u.is_active AS account_is_active
+         FROM employees e
+         LEFT JOIN users u
+            ON u.employee_id = e.id
+         WHERE e.id = $1`,
+        [employeeId]
+    );
+
+    return result.rows[0];
+};
+
+
+// 12. Administrator: create employee and login account
+export const createEmployeeAccount = async ({
+    name,
+    email,
+    password,
+    department
+}) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        const employeeResult = await client.query(
+            `INSERT INTO employees (name, email, department, is_active)
+             VALUES ($1, $2, $3, TRUE)
+             RETURNING id, name, email, department, is_active, created_at, updated_at`,
+            [name, email, department]
+        );
+
+        const employee = employeeResult.rows[0];
+
+        const userResult = await client.query(
+            `INSERT INTO users (
+                employee_id,
+                email,
+                password_hash,
+                is_active
+             )
+             VALUES ($1, $2, $3, TRUE)
+             RETURNING id, employee_id, email, is_active, created_at, updated_at`,
+            [employee.id, email, passwordHash]
+        );
+
+        const user = userResult.rows[0];
+
+        const roleResult = await client.query(
+            `SELECT id
+             FROM roles
+             WHERE name = 'Employee'
+             LIMIT 1`
+        );
+
+        const employeeRole = roleResult.rows[0];
+
+        if (!employeeRole) {
+            throw new Error("Employee role is not configured");
+        }
+
+        await client.query(
+            `INSERT INTO user_roles (user_id, role_id)
+             VALUES ($1, $2)`,
+            [user.id, employeeRole.id]
+        );
+
+        await client.query("COMMIT");
+
+        return {
+            ...employee,
+            user_id: user.id,
+            account_is_active: user.is_active
+        };
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+
+// 13. Administrator: update employee and login email
+export const updateEmployeeAccount = async (
+    employeeId,
+    { name, email, department }
+) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const employeeResult = await client.query(
+            `UPDATE employees
+             SET name = $1,
+                 email = $2,
+                 department = $3,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $4
+             RETURNING id, name, email, department, is_active,
+                       created_at, updated_at`,
+            [name, email, department, employeeId]
+        );
+
+        const employee = employeeResult.rows[0];
+
+        if (!employee) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        await client.query(
+            `UPDATE users
+             SET email = $1,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE employee_id = $2`,
+            [email, employeeId]
+        );
+
+        await client.query("COMMIT");
+        return employee;
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
+};
+
+
+// 14. Administrator: deactivate employee and login account
+export const deactivateEmployeeAccount = async (employeeId) => {
+    const client = await pool.connect();
+
+    try {
+        await client.query("BEGIN");
+
+        const employeeResult = await client.query(
+            `UPDATE employees
+             SET is_active = FALSE,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE id = $1
+             RETURNING id, name, email, department, is_active,
+                       created_at, updated_at`,
+            [employeeId]
+        );
+
+        const employee = employeeResult.rows[0];
+
+        if (!employee) {
+            await client.query("ROLLBACK");
+            return null;
+        }
+
+        const userResult = await client.query(
+            `UPDATE users
+             SET is_active = FALSE,
+                 updated_at = CURRENT_TIMESTAMP
+             WHERE employee_id = $1
+             RETURNING id, employee_id, email, is_active,
+                       created_at, updated_at`,
+            [employeeId]
+        );
+
+        await client.query("COMMIT");
+
+        return {
+            ...employee,
+            user_id: userResult.rows[0]?.id ?? null,
+            account_is_active:
+                userResult.rows[0]?.is_active ?? false
+        };
+    } catch (error) {
+        await client.query("ROLLBACK");
+        throw error;
+    } finally {
+        client.release();
+    }
 };

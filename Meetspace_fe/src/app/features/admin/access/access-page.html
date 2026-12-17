@@ -1,0 +1,33 @@
+<div class="access-page">
+  <div class="page-header">
+    <h1>{{ pageTitle }}</h1>
+    <a class="add-user-link" routerLink="/admin/users/new">
+      Add Employee
+    </a>
+  </div>
+
+  <p *ngIf="successMessage" class="success-message" role="status">
+    {{ successMessage }}
+  </p>
+  <p *ngIf="isLoading" class="loading-state">Loading users...</p>
+  <p *ngIf="errorMessage" class="error-message" role="alert">{{ errorMessage }}</p>
+
+  <section *ngIf="!isLoading" class="data-table">
+    <div class="table-head">
+      <span>ID</span>
+      <span>User</span>
+      <span>Employee</span>
+      <span>Roles</span>
+      <span>Status</span>
+    </div>
+    <div class="table-row" *ngFor="let user of users">
+      <strong>{{ user.id }}</strong>
+      <strong>{{ user.email }}</strong>
+      <span>{{ user.employee_name || '-' }}</span>
+      <span>{{ (user.roles || []).join(', ') || '-' }}</span>
+      <span [class.active]="user.is_active">{{ user.is_active ? 'Active' : 'Inactive' }}</span>
+    </div>
+    <p *ngIf="users.length === 0" class="empty-state">No users found.</p>
+  </section>
+
+</div>

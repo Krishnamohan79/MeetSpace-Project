@@ -1,0 +1,14 @@
+<div class="app-shell">
+  <app-navbar (menuToggle)="toggleSidebar()"></app-navbar>
+
+  <div class="body-shell">
+    <app-sidebar
+      [open]="sidebarOpen"
+      (closed)="closeSidebar()"
+    ></app-sidebar>
+
+    <main class="content">
+      <router-outlet></router-outlet>
+    </main>
+  </div>
+</div>

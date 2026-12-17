@@ -113,7 +113,9 @@ export const createBooking = async ({
 );
 
     if (conflictResult.rows.length) {
-      throw new Error("Room is already booked for this time");
+      const error = new Error("Room is already booked for this time");
+      error.statusCode = 409;
+      throw error;
     }
 
     const reference = generateReference();
@@ -310,4 +312,309 @@ export const cancelBooking = async (employeeId, bookingId) => {
   ]);
 
   return result.rows[0];
+};
+
+
+// Administrator: list all bookings
+export const getAllBookings = async ({
+  status,
+  search,
+  employeeId,
+  roomId,
+  fromDate,
+  toDate
+} = {}) => {
+  const query = `
+    SELECT
+      rb.id,
+      rb.reference,
+      rb.title,
+      rb.start_time,
+      rb.end_time,
+      rb.participants,
+      rb.status,
+      rb.created_at,
+      rb.updated_at,
+      rb.cancelled_at,
+      rb.employee_id,
+      e.name AS employee_name,
+      e.email AS employee_email,
+      rb.room_id,
+      mr.name AS room_name,
+      mr.location AS room_location,
+      mr.capacity AS room_capacity
+    FROM room_bookings rb
+    JOIN employees e ON e.id = rb.employee_id
+    JOIN meeting_rooms mr ON mr.id = rb.room_id
+    WHERE ($1::varchar IS NULL OR rb.status = $1)
+      AND (
+        $2::varchar IS NULL
+        OR LOWER(rb.reference) LIKE LOWER('%' || $2 || '%')
+        OR LOWER(rb.title) LIKE LOWER('%' || $2 || '%')
+      )
+      AND ($3::integer IS NULL OR rb.employee_id = $3)
+      AND ($4::integer IS NULL OR rb.room_id = $4)
+      AND ($5::date IS NULL OR rb.start_time::date >= $5::date)
+      AND ($6::date IS NULL OR rb.start_time::date <= $6::date)
+    ORDER BY rb.start_time DESC
+  `;
+
+  const result = await pool.query(query, [
+    status || null,
+    search || null,
+    employeeId || null,
+    roomId || null,
+    fromDate || null,
+    toDate || null
+  ]);
+
+  return result.rows;
+};
+
+
+// Administrator: complete booking details
+export const getAllBookingById = async (bookingId) => {
+  const result = await pool.query(
+    `SELECT
+      rb.*,
+      e.name AS employee_name,
+      e.email AS employee_email,
+      e.department AS employee_department,
+      mr.name AS room_name,
+      mr.location AS room_location,
+      mr.capacity AS room_capacity
+     FROM room_bookings rb
+     JOIN employees e ON e.id = rb.employee_id
+     JOIN meeting_rooms mr ON mr.id = rb.room_id
+     WHERE rb.id = $1`,
+    [bookingId]
+  );
+
+  return result.rows[0];
+};
+
+
+// Administrator: validate and update status
+export const updateAllBookingStatus = async (bookingId, nextStatus) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const bookingResult = await client.query(
+      `SELECT *
+       FROM room_bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId]
+    );
+
+    const booking = bookingResult.rows[0];
+
+    if (!booking) {
+      await client.query("ROLLBACK");
+      return { notFound: true };
+    }
+
+    if (["Cancelled", "Completed"].includes(booking.status)) {
+      await client.query("ROLLBACK");
+      return { invalidTransition: true };
+    }
+
+    const allowedTransitions = {
+      Pending: ["Confirmed", "Cancelled"],
+      Confirmed: ["Cancelled", "Completed"]
+    };
+
+    if (!allowedTransitions[booking.status]?.includes(nextStatus)) {
+      await client.query("ROLLBACK");
+      return { invalidTransition: true };
+    }
+
+    if (nextStatus === "Completed" && booking.end_time > new Date()) {
+      await client.query("ROLLBACK");
+      return { invalidTransition: true };
+    }
+
+    if (["Confirmed", "Cancelled"].includes(nextStatus)) {
+      const roomResult = await client.query(
+        `SELECT status
+         FROM meeting_rooms
+         WHERE id = $1
+         FOR SHARE`,
+        [booking.room_id]
+      );
+
+      if (
+        nextStatus === "Confirmed" &&
+        roomResult.rows[0]?.status !== "Available"
+      ) {
+        await client.query("ROLLBACK");
+        return { roomUnavailable: true };
+      }
+    }
+
+    if (nextStatus === "Confirmed") {
+      const conflict = await client.query(
+        `SELECT id
+         FROM room_bookings
+         WHERE room_id = $1
+           AND id <> $2
+           AND status IN ('Pending', 'Confirmed')
+           AND start_time < $4
+           AND end_time > $3
+         LIMIT 1`,
+        [booking.room_id, bookingId, booking.start_time, booking.end_time]
+      );
+
+      if (conflict.rows.length) {
+        await client.query("ROLLBACK");
+        return { conflict: true };
+      }
+    }
+
+    const result = await client.query(
+      `UPDATE room_bookings
+       SET status = $1::varchar,
+           cancelled_at = CASE WHEN $1::varchar = 'Cancelled'
+                               THEN CURRENT_TIMESTAMP
+                               ELSE cancelled_at
+                          END,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $2
+       RETURNING *`,
+      [nextStatus, bookingId]
+    );
+
+    await client.query("COMMIT");
+    return { booking: result.rows[0] };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+
+// Administrator: reschedule booking
+export const rescheduleAllBooking = async (
+  bookingId,
+  { date, startTime, endTime, participants }
+) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const bookingResult = await client.query(
+      `SELECT *
+       FROM room_bookings
+       WHERE id = $1
+       FOR UPDATE`,
+      [bookingId]
+    );
+
+    const booking = bookingResult.rows[0];
+
+    if (!booking) {
+      await client.query("ROLLBACK");
+      return { notFound: true };
+    }
+
+    if (!["Pending", "Confirmed"].includes(booking.status)) {
+      await client.query("ROLLBACK");
+      return { invalidTransition: true };
+    }
+
+    const roomResult = await client.query(
+      `SELECT id, capacity, status
+       FROM meeting_rooms
+       WHERE id = $1
+       FOR UPDATE`,
+      [booking.room_id]
+    );
+
+    const room = roomResult.rows[0];
+
+    if (!room || room.status !== "Available") {
+      await client.query("ROLLBACK");
+      return { roomUnavailable: true };
+    }
+
+    if (participants > room.capacity) {
+      await client.query("ROLLBACK");
+      return { capacityExceeded: true };
+    }
+
+    const conflict = await client.query(
+      `SELECT id
+       FROM room_bookings
+       WHERE room_id = $1
+         AND id <> $2
+         AND status IN ('Pending', 'Confirmed')
+         AND start_time < ($3::date + $5::time)
+         AND end_time > ($3::date + $4::time)
+       LIMIT 1`,
+      [booking.room_id, bookingId, date, startTime, endTime]
+    );
+
+    if (conflict.rows.length) {
+      await client.query("ROLLBACK");
+      return { conflict: true };
+    }
+
+    const result = await client.query(
+      `UPDATE room_bookings
+       SET start_time = ($1::date + $2::time),
+           end_time = ($1::date + $3::time),
+           participants = $4,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $5
+       RETURNING *`,
+      [date, startTime, endTime, participants, bookingId]
+    );
+
+    await client.query("COMMIT");
+    return { booking: result.rows[0] };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+
+// Administrator: cancel booking
+export const cancelAllBooking = async (bookingId) => {
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `UPDATE room_bookings
+       SET status = 'Cancelled',
+           cancelled_at = CURRENT_TIMESTAMP,
+           updated_at = CURRENT_TIMESTAMP
+       WHERE id = $1
+         AND status IN ('Pending', 'Confirmed')
+       RETURNING *`,
+      [bookingId]
+    );
+
+    if (!result.rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+
+    await client.query("COMMIT");
+    return result.rows[0];
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
 };

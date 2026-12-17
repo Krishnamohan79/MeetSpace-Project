@@ -1,0 +1,22 @@
+.app-shell {
+  min-height: 100vh;
+  background: #f4f6fa;
+}
+
+.body-shell {
+  display: flex;
+  min-height: calc(100vh - 68px);
+}
+
+.content {
+  flex: 1;
+  min-width: 0;
+  min-height: calc(100vh - 68px);
+}
+
+@media (max-width: 760px) {
+  .body-shell,
+  .content {
+    min-height: calc(100vh - 62px);
+  }
+}

@@ -1,0 +1,186 @@
+<div class="employee-management-page">
+  <div class="page-header">
+    <div>
+      <h1>Employee Management</h1>
+      <p>Create and manage employee accounts.</p>
+    </div>
+    <button type="button" class="add-button" (click)="openAddForm()">
+      Add Employee
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <div class="field search-field">
+      <label for="employee-search">Search</label>
+      <input
+        id="employee-search"
+        type="search"
+        [(ngModel)]="searchText"
+        name="employeeSearch"
+        placeholder="Name or email"
+      />
+    </div>
+
+    <div class="field">
+      <label for="employee-status">Status</label>
+      <select
+        id="employee-status"
+        [(ngModel)]="statusFilter"
+        name="employeeStatus"
+      >
+        <option value="">All statuses</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+      </select>
+    </div>
+
+    <div class="filter-actions">
+      <button type="button" class="apply-button" (click)="loadEmployees()">Apply</button>
+      <button type="button" class="clear-button" (click)="clearFilters()">Clear</button>
+    </div>
+  </div>
+
+  <p *ngIf="errorMessage" class="message error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+  <p *ngIf="successMessage" class="message success-message" role="status">
+    {{ successMessage }}
+  </p>
+
+  <div *ngIf="isLoading" class="loading-state">Loading employees...</div>
+
+  <div *ngIf="!isLoading && employees.length === 0" class="empty-state">
+    <strong>No employees found</strong>
+    <span>Try changing the search or status filter.</span>
+  </div>
+
+  <div *ngIf="!isLoading && employees.length > 0" class="employee-table">
+    <div class="table-head">
+      <span>ID</span>
+      <span>Name</span>
+      <span>Email</span>
+      <span>Department</span>
+      <span>Status</span>
+      <span>Actions</span>
+    </div>
+
+    <div class="table-row" *ngFor="let employee of employees">
+      <strong>{{ employee.id }}</strong>
+      <strong>{{ employee.name }}</strong>
+      <span>{{ employee.email }}</span>
+      <span>{{ employee.department || '-' }}</span>
+      <span
+        class="status"
+        [class.active]="employee.is_active"
+        [class.inactive]="!employee.is_active"
+      >
+        {{ employee.is_active ? 'Active' : 'Inactive' }}
+      </span>
+      <div class="row-actions">
+        <button type="button" class="details-button" (click)="viewDetails(employee)">
+          Details
+        </button>
+        <button type="button" class="edit-button" (click)="openEditForm(employee)">
+          Edit
+        </button>
+        <button
+          type="button"
+          class="deactivate-button"
+          [disabled]="
+            isSaving ||
+            !employee.is_active ||
+            employee.id === currentEmployeeId
+          "
+          (click)="deactivateEmployee(employee)"
+        >
+          Deactivate
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <section *ngIf="details" class="details-panel">
+    <div class="panel-header">
+      <h2>Employee Details</h2>
+      <button type="button" aria-label="Close details" (click)="closeDetails()">×</button>
+    </div>
+    <div class="detail-grid">
+      <div><span>ID</span><strong>{{ details.id }}</strong></div>
+      <div><span>Name</span><strong>{{ details.name }}</strong></div>
+      <div><span>Email</span><strong>{{ details.email }}</strong></div>
+      <div><span>Department</span><strong>{{ details.department || '-' }}</strong></div>
+      <div><span>Employee Status</span><strong>{{ details.is_active ? 'Active' : 'Inactive' }}</strong></div>
+      <div><span>Login Status</span><strong>{{ details.account_is_active ? 'Active' : 'Inactive' }}</strong></div>
+      <div><span>User ID</span><strong>{{ details.user_id || '-' }}</strong></div>
+    </div>
+  </section>
+
+  <section *ngIf="showForm" class="employee-form-panel">
+    <div class="panel-header">
+      <h2>{{ editingEmployee ? 'Edit Employee' : 'Add Employee' }}</h2>
+      <button type="button" aria-label="Close form" (click)="closeForm()">×</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="employee-name">Name</label>
+        <input
+          id="employee-name"
+          type="text"
+          [(ngModel)]="formName"
+          name="employeeName"
+        />
+      </div>
+
+      <div class="field">
+        <label for="employee-email">Email</label>
+        <input
+          id="employee-email"
+          type="email"
+          [(ngModel)]="formEmail"
+          name="employeeEmail"
+        />
+      </div>
+
+      <div class="field">
+        <label for="employee-department">Department</label>
+        <input
+          id="employee-department"
+          type="text"
+          [(ngModel)]="formDepartment"
+          name="employeeDepartment"
+        />
+      </div>
+
+      <div class="field" *ngIf="!editingEmployee">
+        <label for="employee-password">Temporary Login Password</label>
+        <input
+          id="employee-password"
+          type="password"
+          [(ngModel)]="formPassword"
+          name="employeePassword"
+          minlength="8"
+        />
+      </div>
+    </div>
+
+    <div class="panel-actions">
+      <button
+        type="button"
+        class="apply-button"
+        [disabled]="isSaving"
+        (click)="saveEmployee()"
+      >
+        {{ isSaving ? 'Saving...' : (editingEmployee ? 'Save Changes' : 'Create Employee') }}
+      </button>
+      <button
+        type="button"
+        class="clear-button"
+        [disabled]="isSaving"
+        (click)="closeForm()"
+      >
+        Cancel
+      </button>
+    </div>
+  </section>
+</div>

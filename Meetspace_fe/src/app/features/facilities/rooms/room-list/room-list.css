@@ -1,0 +1,306 @@
+.facility-room-page {
+  min-height: calc(100vh - 68px);
+  padding: 30px;
+  background: #f4f6fa;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  color: #1e293b;
+}
+
+.page-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+  margin: 24px 0 12px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.tabs button {
+  border: 0;
+  border-bottom: 3px solid transparent;
+  padding: 12px 16px;
+  background: transparent;
+  color: #64748b;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tabs button.active {
+  border-bottom-color: #0891b2;
+  color: #0e7490;
+}
+
+.toolbar {
+  border-radius: 12px;
+  padding: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+.search-field,
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.search-field {
+  max-width: 420px;
+}
+
+label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input,
+select {
+  height: 42px;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+.message {
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.error-message {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.success-message {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.loading-state,
+.empty-state {
+  margin-top: 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 32px;
+  background: #ffffff;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-table {
+  margin-top: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.table-head,
+.table-row {
+  display: grid;
+  grid-template-columns: 0.3fr 1fr 1fr 0.7fr 0.7fr 1.4fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.table-head {
+  background: #ecfeff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.table-row {
+  border-top: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.status {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.status.available {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status.maintenance {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.row-actions,
+.panel-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.row-actions button,
+.save-button,
+.cancel-button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.details-button,
+.edit-button,
+.save-button {
+  background: #0891b2;
+  color: #ffffff;
+}
+
+.cancel-button {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.row-actions select {
+  max-width: 150px;
+}
+
+.details-panel,
+.room-form-panel {
+  margin-top: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: #1e293b;
+}
+
+.panel-header button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.detail-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.detail-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-grid span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.detail-grid strong {
+  color: #1e293b;
+  font-size: 13px;
+}
+
+.panel-actions {
+  margin-top: 18px;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 1100px) {
+  .table-head,
+  .table-row {
+    grid-template-columns: 0.3fr 1fr 1fr 0.7fr;
+  }
+
+  .table-head span:nth-child(n + 5),
+  .table-row > :nth-child(n + 5) {
+    grid-column: auto;
+  }
+
+  .detail-grid,
+  .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .facility-room-page {
+    padding: 20px 14px;
+  }
+
+  .tabs {
+    overflow-x: auto;
+  }
+
+  .tabs button {
+    white-space: nowrap;
+  }
+
+  .table-head {
+    display: none;
+  }
+
+  .table-row {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .row-actions,
+  .panel-actions,
+  .row-actions button,
+  .row-actions select,
+  .panel-actions button {
+    width: 100%;
+  }
+
+  .row-actions,
+  .panel-actions {
+    flex-direction: column;
+  }
+
+  .detail-grid,
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}

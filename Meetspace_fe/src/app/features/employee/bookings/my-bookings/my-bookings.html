@@ -1,0 +1,181 @@
+<div class="bookings-page">
+  <div class="page-header">
+    <div>
+      <h1>My Bookings</h1>
+      <p>View, reschedule, or cancel your meeting room bookings.</p>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist" aria-label="Booking status">
+    <button
+      *ngFor="let tab of tabs"
+      type="button"
+      role="tab"
+      [class.active]="activeTab === tab"
+      [attr.aria-selected]="activeTab === tab"
+      (click)="selectTab(tab)"
+    >
+      {{ tab }}
+    </button>
+  </div>
+
+  <p *ngIf="errorMessage" class="message error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+  <p *ngIf="successMessage" class="message success-message" role="status">
+    {{ successMessage }}
+  </p>
+
+  <div *ngIf="isLoading" class="loading-state">Loading bookings...</div>
+
+  <div
+    *ngIf="!isLoading && bookings.length === 0"
+    class="empty-state"
+  >
+    <strong>No {{ activeTab === 'All' ? '' : activeTab.toLowerCase() }} bookings</strong>
+    <span *ngIf="activeTab === 'Upcoming'">
+      You do not have any upcoming meetings.
+    </span>
+  </div>
+
+  <div *ngIf="!isLoading && bookings.length > 0" class="booking-list">
+    <article class="booking-card" *ngFor="let booking of bookings">
+      <div class="booking-main">
+        <div class="booking-heading">
+          <span class="booking-reference">{{ booking.reference }}</span>
+          <span class="status" [class]="booking.status.toLowerCase()">
+            {{ booking.status }}
+          </span>
+        </div>
+        <h2>{{ booking.title }}</h2>
+        <p class="room-name">{{ getRoomName(booking) }}</p>
+      </div>
+
+      <div class="booking-details">
+        <div>
+          <span>Date</span>
+          <strong>{{ formatDate(getStartTime(booking)) }}</strong>
+        </div>
+        <div>
+          <span>Time</span>
+          <strong>
+            {{ formatTime(getStartTime(booking)) }} -
+            {{ formatTime(getEndTime(booking)) }}
+          </strong>
+        </div>
+        <div>
+          <span>Participants</span>
+          <strong>{{ booking.participants }}</strong>
+        </div>
+      </div>
+
+      <div class="booking-actions">
+        <button type="button" class="details-button" (click)="viewDetails(booking)">
+          Details
+        </button>
+        <button
+          *ngIf="canManage(booking)"
+          type="button"
+          class="reschedule-button"
+          [disabled]="isSaving"
+          (click)="startReschedule(booking)"
+        >
+          Reschedule
+        </button>
+        <button
+          *ngIf="canManage(booking)"
+          type="button"
+          class="cancel-button"
+          [disabled]="isSaving"
+          (click)="cancelBooking(booking)"
+        >
+          Cancel
+        </button>
+      </div>
+    </article>
+  </div>
+
+  <section *ngIf="details" class="details-panel" aria-label="Booking details">
+    <div class="panel-header">
+      <h2>Booking Details</h2>
+      <button type="button" aria-label="Close details" (click)="closeDetails()">×</button>
+    </div>
+    <div class="detail-grid">
+      <div><span>Reference</span><strong>{{ details.reference }}</strong></div>
+      <div><span>Title</span><strong>{{ details.title }}</strong></div>
+      <div><span>Room</span><strong>{{ getRoomName(details) }}</strong></div>
+      <div><span>Location</span><strong>{{ details.location || '-' }}</strong></div>
+      <div><span>Date</span><strong>{{ formatDate(getStartTime(details)) }}</strong></div>
+      <div>
+        <span>Time</span>
+        <strong>
+          {{ formatTime(getStartTime(details)) }} -
+          {{ formatTime(getEndTime(details)) }}
+        </strong>
+      </div>
+      <div><span>Participants</span><strong>{{ details.participants }}</strong></div>
+      <div><span>Status</span><strong>{{ details.status }}</strong></div>
+    </div>
+  </section>
+
+  <section *ngIf="rescheduling" class="reschedule-panel">
+    <h2>Reschedule {{ rescheduling.reference }}</h2>
+    <div class="reschedule-grid">
+      <div class="field">
+        <label for="reschedule-date">Date</label>
+        <input
+          id="reschedule-date"
+          type="date"
+          [(ngModel)]="rescheduleDate"
+          name="rescheduleDate"
+        />
+      </div>
+      <div class="field">
+        <label for="reschedule-start">Start time</label>
+        <input
+          id="reschedule-start"
+          type="time"
+          [(ngModel)]="rescheduleStartTime"
+          name="rescheduleStartTime"
+        />
+      </div>
+      <div class="field">
+        <label for="reschedule-end">End time</label>
+        <input
+          id="reschedule-end"
+          type="time"
+          [(ngModel)]="rescheduleEndTime"
+          name="rescheduleEndTime"
+        />
+      </div>
+      <div class="field">
+        <label for="reschedule-participants">Participants</label>
+        <input
+          id="reschedule-participants"
+          type="number"
+          min="1"
+          [(ngModel)]="rescheduleParticipants"
+          name="rescheduleParticipants"
+        />
+      </div>
+    </div>
+    <div class="panel-actions">
+      <button
+        type="button"
+        class="save-button"
+        [disabled]="isSaving"
+        (click)="saveReschedule()"
+      >
+        {{ isSaving ? 'Saving...' : 'Save Reschedule' }}
+      </button>
+      <button
+        type="button"
+        class="back-button"
+        [disabled]="isSaving"
+        (click)="cancelReschedule()"
+      >
+        Cancel
+      </button>
+    </div>
+  </section>
+</div>

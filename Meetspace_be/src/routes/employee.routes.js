@@ -10,13 +10,62 @@ import {
     getMyBookings,
     getBookingDetails,
     rescheduleBooking,
-    cancelBooking
+    cancelBooking,
+    listEmployees,
+    getEmployeeDetails,
+    createEmployee,
+    updateEmployee,
+    deactivateEmployee
 } from "../controllers/employee.controller.js";
 
 import { authenticateToken } from "../middleware/auth.middleware.js";
-import { authorizeRoles } from "../middleware/authorize.middleware.js";
+import {
+    authorizeRoles,
+    authorizePermissions
+} from "../middleware/authorize.middleware.js";
 
 const router = express.Router();
+
+// Administrator employee-management APIs
+router.get(
+    "/",
+    authenticateToken,
+    authorizeRoles("Administrator"),
+    authorizePermissions("EMPLOYEE_VIEW"),
+    listEmployees
+);
+
+router.get(
+    "/:employeeId",
+    authenticateToken,
+    authorizeRoles("Administrator"),
+    authorizePermissions("EMPLOYEE_VIEW"),
+    getEmployeeDetails
+);
+
+router.post(
+    "/",
+    authenticateToken,
+    authorizeRoles("Administrator"),
+    authorizePermissions("EMPLOYEE_CREATE"),
+    createEmployee
+);
+
+router.put(
+    "/:employeeId",
+    authenticateToken,
+    authorizeRoles("Administrator"),
+    authorizePermissions("EMPLOYEE_UPDATE"),
+    updateEmployee
+);
+
+router.patch(
+    "/:employeeId/deactivate",
+    authenticateToken,
+    authorizeRoles("Administrator"),
+    authorizePermissions("EMPLOYEE_DELETE"),
+    deactivateEmployee
+);
 
 // All employee APIs require authentication and Employee role
 router.use(authenticateToken);

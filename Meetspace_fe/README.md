@@ -1,59 +1,112 @@
-# MeetspaceFe
+# MeetSpace Frontend
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.2.
+MeetSpace is a responsive Angular meeting room management application for:
 
-## Development server
+- Administrator
+- Employee
+- Facilities Manager
 
-To start a local development server, run:
+## Technology
 
-```bash
-ng serve
+- Angular 22 standalone components
+- Angular Router
+- Angular HttpClient
+- RxJS
+- JWT authentication
+- Vitest unit tests
+
+## Prerequisites
+
+- Node.js
+- npm
+- Backend running at `http://localhost:3000`
+
+## Installation
+
+```powershell
+cd E:\MeetSpace\Meetspace_fe
+npm install
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Run
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+```powershell
+npm start
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+Frontend URL: `http://localhost:4200`
 
-```bash
-ng generate --help
+Backend API base: `http://localhost:3000/api`
+
+## Build
+
+```powershell
+npm run build
 ```
 
-## Building
+## Unit Tests
 
-To build the project run:
-
-```bash
-ng build
+```powershell
+npm test -- --watch=false
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+## Project Structure
 
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
+```text
+src/app/
+├── core/
+│   ├── guards/
+│   ├── interceptors/
+│   └── services/
+├── shared/components/
+│   ├── app-layout/
+│   ├── navbar/
+│   └── sidebar/
+├── features/
+│   ├── auth/login/
+│   ├── employee/
+│   ├── admin/
+│   └── facilities/
+├── app.routes.ts
+├── app.config.ts
+└── app.ts
 ```
 
-## Running end-to-end tests
+## Authentication
 
-For end-to-end (e2e) testing, run:
+`AuthService` stores the JWT and user response in local storage. `authInterceptor` adds `Authorization: Bearer <token>` to HTTP requests. `authGuard` checks login state and JWT expiry. `roleGuard` checks exact role names.
 
-```bash
-ng e2e
-```
+Role redirects:
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+- Administrator → `/admin/dashboard`
+- Employee → `/employee/dashboard`
+- Facilities Manager → `/facilities/dashboard`
 
-## Additional Resources
+Logout removes authentication data and redirects to login.
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## Role Features
+
+### Administrator
+
+- Dashboard statistics
+- Employee list, details, create, update and deactivation
+- Room list, details, create, update and status management
+- All-booking view, search, filtering, details, status, reschedule and cancellation
+
+### Employee
+
+- Personal dashboard
+- Profile view and update
+- Room search and booking
+- Personal upcoming, completed, cancelled and all bookings
+- Reschedule and cancel owned bookings
+
+### Facilities Manager
+
+- Facilities dashboard
+- Room list and maintenance management
+- All-booking view and management using existing booking permissions
+
+## API Integration
+
+The existing `ApiService` sends requests to `http://localhost:3000/api`. Exact endpoints are documented in the backend [API.md](../Meetspace_be/API.md).

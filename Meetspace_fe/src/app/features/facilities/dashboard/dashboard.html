@@ -1,0 +1,41 @@
+<div class="dashboard-container">
+  <div class="dashboard-header">
+    <div>
+      <h1>Facilities Dashboard</h1>
+      <p>Meeting room availability and booking status.</p>
+    </div>
+  </div>
+
+  <p *ngIf="isLoading" class="loading-message">Loading dashboard...</p>
+  <div *ngIf="errorMessage" class="error-state" role="alert">
+    <p class="error-message">{{ errorMessage }}</p>
+    <button class="retry-btn" type="button" (click)="loadDashboard()">Try again</button>
+  </div>
+
+  <div class="dashboard-cards" *ngIf="dashboardData">
+    <div class="dashboard-card">
+      <h3>Total Rooms</h3>
+      <h2>{{ dashboardData.totalRooms }}</h2>
+    </div>
+    <div class="dashboard-card">
+      <h3>Available Rooms</h3>
+      <h2>{{ dashboardData.availableRooms }}</h2>
+    </div>
+    <div class="dashboard-card">
+      <h3>Rooms Under Maintenance</h3>
+      <h2>{{ dashboardData.maintenanceRooms }}</h2>
+    </div>
+    <div class="dashboard-card">
+      <h3>Upcoming Meetings</h3>
+      <h2>{{ dashboardData.upcomingMeetings }}</h2>
+    </div>
+    <div class="dashboard-card">
+      <h3>Today's Bookings</h3>
+      <h2>{{ dashboardData.todayBookings }}</h2>
+    </div>
+    <div class="dashboard-card">
+      <h3>Pending Bookings</h3>
+      <h2>{{ dashboardData.pendingBookings }}</h2>
+    </div>
+  </div>
+</div>

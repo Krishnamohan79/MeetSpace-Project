@@ -1,0 +1,299 @@
+.employee-management-page {
+  min-height: calc(100vh - 68px);
+  padding: 30px;
+  background: #f4f6fa;
+}
+
+.page-header,
+.toolbar,
+.panel-header,
+.filter-actions,
+.row-actions,
+.panel-actions {
+  display: flex;
+  align-items: center;
+}
+
+.page-header {
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  color: #1e293b;
+}
+
+.page-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.add-button,
+.apply-button,
+.clear-button,
+.details-button,
+.edit-button,
+.deactivate-button {
+  min-height: 38px;
+  border: 0;
+  border-radius: 7px;
+  padding: 0 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.add-button,
+.apply-button,
+.details-button,
+.edit-button {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.clear-button {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.deactivate-button {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.toolbar {
+  gap: 12px;
+  margin-top: 24px;
+  border-radius: 12px;
+  padding: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.07);
+}
+
+.search-field {
+  flex: 1;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 180px;
+}
+
+label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input,
+select {
+  height: 42px;
+  min-width: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: #ffffff;
+  color: #1e293b;
+}
+
+.filter-actions,
+.row-actions,
+.panel-actions {
+  gap: 7px;
+}
+
+.message {
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.error-message {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.success-message {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.loading-state,
+.empty-state {
+  margin-top: 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 32px;
+  background: #ffffff;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.employee-table {
+  margin-top: 16px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.table-head,
+.table-row {
+  display: grid;
+  grid-template-columns: 0.35fr 1fr 1.3fr 0.8fr 0.7fr 1.5fr;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+}
+
+.table-head {
+  background: #eef2ff;
+  color: #475569;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.table-row {
+  border-top: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.status {
+  width: fit-content;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.status.active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status.inactive {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.row-actions {
+  flex-wrap: wrap;
+}
+
+.details-panel,
+.employee-form-panel {
+  margin-top: 16px;
+  border: 1px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+}
+
+.panel-header {
+  justify-content: space-between;
+}
+
+.panel-header h2 {
+  margin: 0;
+  color: #1e293b;
+}
+
+.panel-header button {
+  border: 0;
+  background: transparent;
+  color: #64748b;
+  font-size: 28px;
+  cursor: pointer;
+}
+
+.detail-grid,
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.detail-grid div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-grid span {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.detail-grid strong {
+  color: #1e293b;
+  font-size: 13px;
+}
+
+.panel-actions {
+  margin-top: 18px;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+@media (max-width: 600px) {
+  .employee-management-page {
+    padding: 20px 14px;
+  }
+
+  .page-header,
+  .toolbar,
+  .row-actions,
+  .panel-actions {
+    flex-direction: column;
+  }
+
+  .page-header,
+  .toolbar,
+  .row-actions,
+  .panel-actions {
+    align-items: stretch;
+  }
+
+  .toolbar,
+  .detail-grid,
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .field,
+  .add-button,
+  .filter-actions button,
+  .row-actions button,
+  .panel-actions button {
+    width: 100%;
+  }
+
+  .filter-actions,
+  .row-actions,
+  .panel-actions {
+    width: 100%;
+  }
+
+  .table-head {
+    display: none;
+  }
+
+  .table-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}

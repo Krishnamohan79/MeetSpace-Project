@@ -1,0 +1,171 @@
+<div class="room-management-page">
+  <div class="page-header">
+    <div>
+      <h1>Room Management</h1>
+      <p>Create, update, and manage meeting rooms.</p>
+    </div>
+    <button class="add-button" type="button" (click)="openAddForm()">
+      Add Room
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <div class="search-field">
+      <label for="room-search">Search rooms</label>
+      <input
+        id="room-search"
+        type="search"
+        [(ngModel)]="searchText"
+        name="roomSearch"
+        placeholder="Name or location"
+      />
+    </div>
+
+    <div class="filter-field">
+      <label for="status-filter">Status</label>
+      <select
+        id="status-filter"
+        [(ngModel)]="statusFilter"
+        name="statusFilter"
+        (change)="applyStatusFilter()"
+      >
+        <option value="">All statuses</option>
+        <option value="Available">Available</option>
+        <option value="Maintenance">Maintenance</option>
+      </select>
+    </div>
+  </div>
+
+  <p *ngIf="errorMessage" class="message error-message" role="alert">
+    {{ errorMessage }}
+  </p>
+  <p *ngIf="successMessage" class="message success-message" role="status">
+    {{ successMessage }}
+  </p>
+
+  <div *ngIf="isLoading" class="loading-state">Loading rooms...</div>
+
+  <div
+    *ngIf="!isLoading && filteredRooms.length === 0"
+    class="empty-state"
+  >
+    <strong>No rooms found</strong>
+    <span>Try another search or status filter.</span>
+  </div>
+
+  <div *ngIf="!isLoading && filteredRooms.length > 0" class="room-table">
+    <div class="table-head">
+      <span>Room</span>
+      <span>Location</span>
+      <span>Capacity</span>
+      <span>Status</span>
+      <span>Actions</span>
+    </div>
+
+    <div class="table-row" *ngFor="let room of filteredRooms">
+      <strong>{{ room.name }}</strong>
+      <span>{{ room.location }}</span>
+      <span>{{ room.capacity }} people</span>
+      <span class="status" [class]="room.status.toLowerCase()">
+        {{ room.status }}
+      </span>
+      <div class="row-actions">
+        <button type="button" class="edit-button" (click)="openEditForm(room)">
+          Edit
+        </button>
+        <select
+          class="status-select"
+          [ngModel]="room.status"
+          [ngModelOptions]="{ standalone: true }"
+          [disabled]="isSaving"
+          (change)="changeStatus(room, $any($event.target).value)"
+          aria-label="Room status"
+        >
+          <option value="Available">Available</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+        <button
+          type="button"
+          class="delete-button"
+          [disabled]="isSaving"
+          (click)="deleteRoom(room)"
+        >
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <section *ngIf="showForm" class="room-form-panel">
+    <div class="form-header">
+      <h2>{{ editingRoom ? 'Edit Room' : 'Add Room' }}</h2>
+      <button type="button" aria-label="Close form" (click)="closeForm()">×</button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="room-name">Room name</label>
+        <input
+          id="room-name"
+          type="text"
+          [(ngModel)]="formName"
+          name="roomName"
+          placeholder="Conference Room A"
+        />
+      </div>
+
+      <div class="field">
+        <label for="room-capacity">Capacity</label>
+        <input
+          id="room-capacity"
+          type="number"
+          min="1"
+          [(ngModel)]="formCapacity"
+          name="roomCapacity"
+        />
+      </div>
+
+      <div class="field">
+        <label for="room-location">Location</label>
+        <input
+          id="room-location"
+          type="text"
+          [(ngModel)]="formLocation"
+          name="roomLocation"
+          placeholder="Building 1, Floor 2"
+        />
+      </div>
+
+      <div class="field">
+        <label for="room-status">Status</label>
+        <select
+          id="room-status"
+          [(ngModel)]="formStatus"
+          name="roomStatus"
+        >
+          <option value="Available">Available</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button
+        type="button"
+        class="save-button"
+        [disabled]="isSaving"
+        (click)="saveRoom()"
+      >
+        {{ isSaving ? 'Saving...' : (editingRoom ? 'Save Changes' : 'Create Room') }}
+      </button>
+      <button
+        type="button"
+        class="cancel-button"
+        [disabled]="isSaving"
+        (click)="closeForm()"
+      >
+        Cancel
+      </button>
+    </div>
+  </section>
+</div>

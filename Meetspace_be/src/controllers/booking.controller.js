@@ -1,6 +1,13 @@
 
 import * as BookingService from "../services/booking.service.js";
 
+const validBookingStatuses = [
+  "Pending",
+  "Confirmed",
+  "Cancelled",
+  "Completed"
+];
+
 // Validate positive integer ID
 const isValidId = (id) => {
   return Number.isInteger(Number(id)) && Number(id) > 0;
@@ -307,6 +314,289 @@ export const cancelBooking = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: "Booking not found or cannot be cancelled"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Booking cancelled successfully",
+      data: booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Administrator: list all bookings
+export const getAdminBookings = async (req, res, next) => {
+  try {
+    const {
+      status,
+      search,
+      employeeId,
+      roomId,
+      fromDate,
+      toDate
+    } = req.query;
+
+    if (status && !validBookingStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking status"
+      });
+    }
+
+    const employeeFilter =
+      employeeId !== undefined ? Number(employeeId) : null;
+    const roomFilter =
+      roomId !== undefined ? Number(roomId) : null;
+
+    if (
+      (employeeFilter !== null &&
+        (!Number.isInteger(employeeFilter) || employeeFilter <= 0)) ||
+      (roomFilter !== null &&
+        (!Number.isInteger(roomFilter) || roomFilter <= 0))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee or room ID"
+      });
+    }
+
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    if (
+      (fromDate && !datePattern.test(fromDate)) ||
+      (toDate && !datePattern.test(toDate))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid date filter"
+      });
+    }
+
+    if (fromDate && toDate && fromDate > toDate) {
+      return res.status(400).json({
+        success: false,
+        message: "From date cannot be after to date"
+      });
+    }
+
+    const bookings = await BookingService.getAllBookings({
+      status,
+      search,
+      employeeId: employeeFilter,
+      roomId: roomFilter,
+      fromDate,
+      toDate
+    });
+
+    res.status(200).json({
+      success: true,
+      count: bookings.length,
+      data: bookings
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Administrator: complete booking details
+export const getAdminBookingDetails = async (req, res, next) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+
+    if (!isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    const booking =
+      await BookingService.getAllBookingById(bookingId);
+
+    if (!booking) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Administrator: update booking status
+export const updateAdminBookingStatus = async (req, res, next) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+    const { status } = req.body || {};
+
+    if (!isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    if (!validBookingStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking status"
+      });
+    }
+
+    const result =
+      await BookingService.updateAllBookingStatus(bookingId, status);
+
+    if (result.notFound) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found"
+      });
+    }
+
+    if (result.invalidTransition) {
+      return res.status(409).json({
+        success: false,
+        message: "Invalid booking status transition"
+      });
+    }
+
+    if (result.roomUnavailable) {
+      return res.status(409).json({
+        success: false,
+        message: "Room is not available"
+      });
+    }
+
+    if (result.conflict) {
+      return res.status(409).json({
+        success: false,
+        message: "Room is already booked for this time"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Booking status updated successfully",
+      data: result.booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Administrator: reschedule booking
+export const rescheduleAdminBooking = async (req, res, next) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+    const { date, startTime, endTime, participants } =
+      req.body || {};
+    const participantCount = Number(participants);
+
+    if (!isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    if (
+      !isValidBookingTime(date, startTime, endTime) ||
+      !Number.isInteger(participantCount) ||
+      participantCount < 1
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid rescheduling details"
+      });
+    }
+
+    const result =
+      await BookingService.rescheduleAllBooking(bookingId, {
+        date,
+        startTime,
+        endTime,
+        participants: participantCount
+      });
+
+    if (result.notFound) {
+      return res.status(404).json({
+        success: false,
+        message: "Booking not found"
+      });
+    }
+
+    if (result.invalidTransition) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Only pending or confirmed bookings can be rescheduled"
+      });
+    }
+
+    if (result.roomUnavailable) {
+      return res.status(409).json({
+        success: false,
+        message: "Room is not available"
+      });
+    }
+
+    if (result.capacityExceeded) {
+      return res.status(409).json({
+        success: false,
+        message: "Participants exceed room capacity"
+      });
+    }
+
+    if (result.conflict) {
+      return res.status(409).json({
+        success: false,
+        message: "Room is already booked for this time"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Booking rescheduled successfully",
+      data: result.booking
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+
+// Administrator: cancel booking
+export const cancelAdminBooking = async (req, res, next) => {
+  try {
+    const bookingId = Number(req.params.bookingId);
+
+    if (!isValidId(bookingId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid booking ID"
+      });
+    }
+
+    const booking =
+      await BookingService.cancelAllBooking(bookingId);
+
+    if (!booking) {
+      return res.status(409).json({
+        success: false,
+        message:
+          "Booking not found or already cancelled/completed"
       });
     }
 

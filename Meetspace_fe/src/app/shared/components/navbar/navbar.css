@@ -1,0 +1,90 @@
+.navbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 68px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  background: #ffffff;
+  border-bottom: 1px solid #e2e8f0;
+  box-sizing: border-box;
+}
+
+.brand {
+  color: #1d4ed8;
+  font-size: 20px;
+}
+
+.account {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.account-details {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.account-name {
+  color: #1e293b;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.account-role {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.logout-button,
+.menu-button {
+  border: 0;
+  cursor: pointer;
+}
+
+.logout-button {
+  border-radius: 7px;
+  padding: 9px 14px;
+  background: #dc2626;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.menu-button {
+  display: none;
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  background: transparent;
+}
+
+.menu-button span {
+  display: block;
+  height: 2px;
+  margin: 5px 0;
+  background: #334155;
+}
+
+@media (max-width: 760px) {
+  .navbar {
+    height: 62px;
+    padding: 0 14px;
+  }
+
+  .menu-button {
+    display: block;
+  }
+
+  .account-details {
+    display: none;
+  }
+
+  .logout-button {
+    padding: 8px 10px;
+  }
+}

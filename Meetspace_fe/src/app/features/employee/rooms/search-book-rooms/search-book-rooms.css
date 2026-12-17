@@ -1,0 +1,244 @@
+.room-search-page {
+  min-height: calc(100vh - 68px);
+  padding: 30px;
+  background: #f4f6fa;
+}
+
+.page-header h1 {
+  margin: 0 0 8px;
+  color: #1e293b;
+}
+
+.page-header p {
+  margin: 0;
+  color: #64748b;
+}
+
+.search-panel {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr)) auto;
+  align-items: end;
+  gap: 14px;
+  margin: 24px 0 16px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.field,
+.booking-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+label {
+  color: #334155;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+input {
+  min-width: 0;
+  height: 42px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  padding: 0 12px;
+  color: #1e293b;
+  background: #ffffff;
+}
+
+.search-button,
+.room-card button,
+.confirm-button,
+.cancel-button {
+  height: 42px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.search-button,
+.room-card button,
+.confirm-button {
+  background: #2563eb;
+  color: #ffffff;
+}
+
+.search-button:disabled,
+.confirm-button:disabled,
+.cancel-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.65;
+}
+
+.message {
+  margin: 12px 0;
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.error-message {
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.success-message {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.results-section,
+.booking-panel {
+  margin-top: 20px;
+  border-radius: 12px;
+  padding: 20px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+}
+
+.results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.results-header h2,
+.booking-panel h2 {
+  margin: 0;
+  color: #1e293b;
+}
+
+.results-header span,
+.booking-panel p {
+  color: #64748b;
+}
+
+.loading-state,
+.empty-state {
+  margin-top: 16px;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+  padding: 30px;
+  text-align: center;
+  color: #64748b;
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.room-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.room-card {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.room-card h3 {
+  margin: 0 0 5px;
+  color: #1e293b;
+}
+
+.room-card p {
+  margin: 0;
+  color: #64748b;
+}
+
+.room-card button {
+  grid-column: 1 / -1;
+}
+
+.room-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.room-meta strong {
+  color: #1d4ed8;
+  font-size: 22px;
+}
+
+.booking-field {
+  max-width: 520px;
+  margin-top: 16px;
+}
+
+.booking-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.booking-summary span {
+  border-radius: 999px;
+  padding: 7px 10px;
+  background: #eff6ff;
+  color: #1e40af;
+  font-size: 13px;
+}
+
+.booking-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.cancel-button {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+@media (max-width: 1000px) {
+  .search-panel {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+  }
+
+  .search-button {
+    width: fit-content;
+  }
+
+  .room-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .room-search-page {
+    padding: 20px 14px;
+  }
+
+  .search-panel,
+  .room-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .search-button,
+  .booking-actions,
+  .booking-actions button {
+    width: 100%;
+  }
+
+  .booking-actions {
+    flex-direction: column;
+  }
+}

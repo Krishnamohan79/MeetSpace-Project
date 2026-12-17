@@ -6,6 +6,10 @@ const isValidId = (id) => {
   return Number.isInteger(Number(id)) && Number(id) > 0;
 };
 
+const isValidEmail = (email) =>
+  typeof email === "string" &&
+  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
 // Verify employee ownership using the JWT
 const verifyEmployeeAccess = (req, res, employeeId) => {
   if (!req.user || req.user.employeeId !== employeeId) {
@@ -18,6 +22,213 @@ const verifyEmployeeAccess = (req, res, employeeId) => {
   }
 
   return true;
+};
+
+// Administrator: list employees
+export const listEmployees = async (req, res, next) => {
+  try {
+    const { search, status } = req.query;
+
+    if (
+      status &&
+      !["active", "inactive"].includes(status)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Status must be active or inactive"
+      });
+    }
+
+    const employees = await EmployeeService.getAllEmployees({
+      search,
+      status
+    });
+
+    res.status(200).json({
+      success: true,
+      count: employees.length,
+      data: employees
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Administrator: view employee details
+export const getEmployeeDetails = async (req, res, next) => {
+  try {
+    const employeeId = Number(req.params.employeeId);
+
+    if (!isValidId(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID"
+      });
+    }
+
+    const employee =
+      await EmployeeService.getEmployeeDetails(employeeId);
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: employee
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// Administrator: create employee and login account
+export const createEmployee = async (req, res, next) => {
+  try {
+    const { name, email, password, department } = req.body || {};
+    const normalizedName =
+      typeof name === "string" ? name.trim() : "";
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const normalizedDepartment =
+      typeof department === "string" ? department.trim() : "";
+
+    if (
+      !normalizedName ||
+      !isValidEmail(normalizedEmail) ||
+      typeof password !== "string" ||
+      password.length < 8
+    ) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Name, valid email and a password of at least 8 characters are required"
+      });
+    }
+
+    const employee = await EmployeeService.createEmployeeAccount({
+      name: normalizedName,
+      email: normalizedEmail,
+      password,
+      department: normalizedDepartment || null
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Employee created successfully",
+      data: employee
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "This email is already in use"
+      });
+    }
+
+    next(error);
+  }
+};
+
+// Administrator: update employee and login email
+export const updateEmployee = async (req, res, next) => {
+  try {
+    const employeeId = Number(req.params.employeeId);
+    const { name, email, department } = req.body || {};
+    const normalizedName =
+      typeof name === "string" ? name.trim() : "";
+    const normalizedEmail =
+      typeof email === "string" ? email.trim().toLowerCase() : "";
+    const normalizedDepartment =
+      typeof department === "string" ? department.trim() : "";
+
+    if (!isValidId(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID"
+      });
+    }
+
+    if (!normalizedName || !isValidEmail(normalizedEmail)) {
+      return res.status(400).json({
+        success: false,
+        message: "Name and a valid email are required"
+      });
+    }
+
+    const employee = await EmployeeService.updateEmployeeAccount(
+      employeeId,
+      {
+        name: normalizedName,
+        email: normalizedEmail,
+        department: normalizedDepartment || null
+      }
+    );
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Employee updated successfully",
+      data: employee
+    });
+  } catch (error) {
+    if (error.code === "23505") {
+      return res.status(409).json({
+        success: false,
+        message: "This email is already in use"
+      });
+    }
+
+    next(error);
+  }
+};
+
+// Administrator: deactivate employee and login account
+export const deactivateEmployee = async (req, res, next) => {
+  try {
+    const employeeId = Number(req.params.employeeId);
+
+    if (!isValidId(employeeId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid employee ID"
+      });
+    }
+
+    if (req.user.employeeId === employeeId) {
+      return res.status(403).json({
+        success: false,
+        message: "You cannot deactivate your own account"
+      });
+    }
+
+    const employee =
+      await EmployeeService.deactivateEmployeeAccount(employeeId);
+
+    if (!employee) {
+      return res.status(404).json({
+        success: false,
+        message: "Employee not found"
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Employee and login account deactivated successfully",
+      data: employee
+    });
+  } catch (error) {
+    next(error);
+  }
 };
 
 // Validate date format and time

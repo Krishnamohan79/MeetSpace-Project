@@ -6,7 +6,8 @@ CREATE TABLE employees (
     email VARCHAR(150) NOT NULL UNIQUE,
     department VARCHAR(100),
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Creating meetings_rooms table --
@@ -18,7 +19,8 @@ CREATE TABLE meeting_rooms (
     location VARCHAR(150) NOT NULL,
     status VARCHAR(20) NOT NULL DEFAULT 'Available'
         CHECK (status IN ('Available', 'Maintenance')),
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 -- Creating room_bookings table --
@@ -54,6 +56,8 @@ CREATE TABLE room_bookings (
 
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    description TEXT,
+    cancelled_at TIMESTAMPTZ,
 
     CHECK (end_time > start_time)
 );
@@ -75,7 +79,8 @@ CREATE TABLE users (
 
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
 
-    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
